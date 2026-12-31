@@ -119,6 +119,14 @@ At the end of a game you can copy its result as JSON. It is meant as the startin
 
 People who leave early still have to live through the rest of the five years. `emerged.month` is when they left, and `emerged.counted` is the date the numbers are for. `named` is there for households only. `prospects` goes from 0 to 100, where 100 is enough to start again with.
 
+## Made with AI
+
+The *Struggle for Balance* universe is by Jan Dvorak, who also directed the game and decided how it plays. AI did much of the work on the game itself:
+
+- **Pictures:** all the paintings in the game were generated with AI, by OpenAI's GPT-6.3 Astra.
+- **Text:** the events and descriptions were drafted by Anthropic's Claude and rewritten by Astra.
+- **Code:** written by Claude.
+
 ## License
 
 The code is [MIT](LICENSE). The story text and the pictures are © 2026 Jan Dvorak, all rights reserved. [COPYRIGHT.md](COPYRIGHT.md) says what that means for a fork: take the code, bring your own story. The work of others is listed in [THIRD-PARTY.md](THIRD-PARTY.md).
