@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Code: MIT, see LICENSE. The story text and the pictures: © 2026 Jan Dvorak, all rights reserved, see COPYRIGHT.md. -->
+<head>
+<meta charset="utf-8">
+<title>The Turning: Shelter</title>
+<meta name="description" content="A single-player survival management game in 3D. The player picks one of six places on Earth and plays a government, an organization or a single household, digs and stocks a shelter before a solar catastrophe, rescues people as it breaks, then runs food, repairs and society for five years. Shown as a lit cutaway of a hill with the landscape above it.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* Colours, type and corners follow the dark theme of Literary Universe: flat surfaces, one border, one filled button, the long lower right corner. */
+:root{color-scheme:dark;--bg:#181818;--panel:#1b1b1b;--card:#252c31;--ink:#fafafa;--soft:#bebebe;--line:#414141;--btn:#232323;--edge:#737373;--hot:#a12577;--hot2:#980064;--pick:#45203a;--pick2:#c76aa2;--sky:#7cc3eb;--coral:#ff784f;--lamp:#ffba4b;--bad:#ff8f6b;--ok:#81c784;--pw:440px;--tile:20px 20px 52px 20px;--special:12px 12px 32px 12px;--head:Montserrat,"Noto Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans","Noto Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+h1,h2,h3{font-family:var(--head)}h1,h2,h3,p,ul{margin:0}
+h2{font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.01em;text-wrap:balance}h3{font-size:18px;line-height:1.25;font-weight:600;margin:28px 0 8px;color:var(--sky)}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--edge);background:var(--btn);border-radius:12px;min-height:44px;padding:8px 14px}button{cursor:pointer;font-weight:500;font-family:var(--head);font-size:15px;transition:background-color .15s ease-out,border-color .15s ease-out}select,input{border-radius:8px}
+button:hover:not(:disabled),select:hover{background:#2f2f2f;border-color:var(--sky)}button:disabled{color:#9e9e9e;border-color:var(--line);background:none;cursor:default}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+#stage{position:fixed;inset:0;overflow:hidden;background:var(--bg)}#view{display:block;width:100%;height:100%}
+#pic{position:absolute;inset:0;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .5s ease-out,visibility 0s .5s}#pic.on{opacity:1;visibility:visible;transition:opacity .5s ease-out}#pic{--r:calc(var(--pw) + 32px)}#pic img{position:absolute;left:0;top:var(--hd,68px);width:calc(100% - var(--r));height:calc(100% - var(--hd,68px));object-fit:cover;opacity:0;transition:opacity .5s ease-out}#pic img.on{opacity:1}
+#look{position:absolute;left:16px;top:calc(var(--hd,68px) + 16px);background:#1b1b1be6;visibility:hidden}#look.on{visibility:visible}.pics #cells,.pics #seis{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){#pic img.on{animation:drift 40s ease-out both}@keyframes drift{from{transform:scale(1)}to{transform:scale(1.07)}}.in{animation:in .4s cubic-bezier(.22,1,.36,1)}@keyframes in{from{opacity:0;transform:translateY(10px)}}}
+#cells{position:absolute;inset:0;pointer-events:none}.cell{position:absolute;left:0;top:0;pointer-events:auto;min-height:0;padding:0;border:2px solid transparent;border-radius:4px;background:none;color:#fff;overflow:hidden;font-weight:600;line-height:1.2;text-shadow:0 1px 3px #000,0 0 6px #000a;transition:none}
+.cell:hover:not(:disabled){background:none;border-color:#fff9}.cell span{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 4px;padding:10px 7px 4px;font-size:12.5px;background:linear-gradient(#18181800,#181818e6 70%);white-space:nowrap}.cell em{font-style:normal}.cell .nm{overflow:hidden;text-overflow:ellipsis}.cell .bad{color:var(--bad)}
+.cell.dig{border:2px dashed #ffffff70;background:#1818184d;font-weight:500}.cell.dig span{position:static;background:none;justify-content:center;font-size:14px}.cell.sel{border-color:var(--sky)}.cell.hot{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral),inset 0 0 26px #ff784f88}
+.head{position:absolute;left:0;top:0;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000,0 0 5px #000;white-space:nowrap;pointer-events:none}
+.flat #cells{display:grid;gap:8px;padding:calc(var(--hd,68px) + 16px) 472px 96px 20px;grid-auto-rows:1fr}.flat .cell{position:relative;background:var(--card)}.flat #view{display:none}
+header{position:fixed;z-index:1;inset:0 0 auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;justify-content:space-between;background:#1b1b1beb;border-bottom:1px solid var(--line)}
+h1{font-size:25px;line-height:1.15;font-weight:700;letter-spacing:-.01em}header p{font-size:14px;color:var(--soft)}
+#stats{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0}#stats div{display:flex;flex-direction:column-reverse}dt{font-size:12.5px;line-height:1.3;color:var(--soft)}dd{margin:0;font:600 18px/1.15 var(--head)}.low dd{color:var(--bad)}
+#panel{position:fixed;top:calc(var(--hd,68px) + 16px);right:16px;bottom:16px;width:var(--pw);background:var(--panel);border:1px solid var(--line);border-radius:var(--tile);display:flex;flex-direction:column;overflow:hidden}
+#body{padding:22px 24px;overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+nav{display:flex;border-bottom:1px solid var(--line)}nav:empty{display:none}nav button{flex:1;border:0;border-radius:0;min-height:48px;background:none;color:var(--soft);padding:6px 4px}nav button[aria-current=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px var(--hot)}nav button:focus-visible{outline-offset:-3px;border-radius:12px}
+#foot{padding:14px 24px 20px;border-top:1px solid var(--line);display:flex;gap:10px}#foot:empty{display:none}
+.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:600;font-size:16px;flex:1;min-height:48px;border-radius:var(--special)}.go:hover:not(:disabled){background:var(--hot2);border-color:var(--hot2)}
+.story{font-size:18px;line-height:1.6;margin-top:14px}
+.opts{display:grid;gap:10px;margin-top:22px}.opts button{text-align:left;padding:12px 16px;line-height:1.35;border-radius:12px}.opts button:last-child{border-radius:var(--special)}.opts small{display:block;color:var(--soft);font:400 14px/1.4 "Public Sans",sans-serif;margin-top:3px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row small,.dim{color:var(--soft);font-size:14px;line-height:1.45;display:block}
+.step{display:flex;align-items:center}.step button{width:44px;padding:0;font-size:20px;line-height:1}.step b{width:36px;text-align:center;font-size:18px}
+.seg{display:flex}.seg button{flex:1;border-radius:0;margin-left:-1px;padding:6px 4px}.seg button:first-child{border-radius:12px 0 0 12px;margin:0}.seg button:last-child{border-radius:0 12px 12px 0}.seg button[aria-pressed=true],.pick button[aria-pressed=true]{background:var(--pick);border-color:var(--pick2);color:#fff;position:relative;font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pick button{text-align:left;line-height:1.25;padding:10px 12px;overflow:hidden}.pick button:last-child{border-radius:var(--special)}.pick small{display:block;font:400 13px/1.35 "Public Sans",sans-serif;color:var(--soft);margin-top:3px}.pick img{display:block;width:calc(100% + 24px);margin:-10px -12px 10px;aspect-ratio:2;object-fit:cover;background:var(--card)}.pick [aria-pressed=true] small{color:#f5a3d3}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three button{text-align:center;padding-inline:6px;font-size:14px}.three img{width:calc(100% + 12px);margin-inline:-6px;aspect-ratio:1.3}
+.by{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.by button{padding:6px 4px;font-size:13.5px;line-height:1.3}
+.meter{display:grid;grid-template-columns:112px 1fr 34px;gap:10px;align-items:center;padding:4px 0}.meter i,.bar{display:block;height:8px;background:#3a3a3a;position:relative;border-radius:99px;overflow:hidden}.meter i:before,.bar:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);background:var(--c,var(--sky));border-radius:99px}.meter b{text-align:right}
+.per{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) 156px;gap:4px 12px;align-items:center}.per small{grid-column:1/-1}.per .bars{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px;align-items:center;font-size:13px;color:var(--soft);grid-column:1/-1}
+.fac{display:flex;height:36px;margin:8px 0 12px;border-radius:8px;overflow:hidden}.fac span{display:grid;place-items:center;color:#fff;font-size:13px;overflow:hidden;white-space:nowrap}.fac+.dim~.dim{margin-top:8px}
+.axis{padding:6px 0;font-size:14px}.axis div{display:flex;justify-content:space-between}.axis i{display:block;height:4px;background:#4a4a4a;border-radius:99px;position:relative;margin:6px 0}.axis i:after{content:"";position:absolute;left:var(--v);top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--sky)}
+.got{margin-top:18px;padding:0;list-style:none}.got li{padding:3px 0}.warn{color:var(--bad);font-weight:700}
+#log{list-style:none;padding:0;margin-top:12px}#log li{padding:10px 0;border-bottom:1px solid var(--line)}
+textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--edge);border-radius:8px;padding:10px;background:var(--bg);color:inherit}input{width:100%}
+#seis{position:fixed;left:16px;bottom:16px;right:calc(var(--pw) + 32px);max-width:1000px;background:#1b1b1beb;color:var(--soft);border:1px solid var(--line);border-radius:var(--special);overflow:hidden}#seis svg{display:block;width:100%;height:62px}
+#cap{position:fixed;inset:auto 0 0;padding:90px 24px 40px;text-align:center;background:linear-gradient(#0000,#181818eb 45%);display:none}#cap h2{font-size:42px}#cap p{max-width:40em;margin:12px auto 18px;font-size:19px;line-height:1.55;text-wrap:balance}
+#flash{position:fixed;inset:0;background:#fffbe8;opacity:0;pointer-events:none}
+.cine #panel,.cine header,.cine #seis,.cine #cells,.cine #pic,.cine #look{visibility:hidden}.cine #cap{display:block}
+@media(max-width:960px){body{overflow:auto}header{position:static;background:var(--bg);padding:12px 16px 10px}#stage{position:sticky;top:0;inset:auto;height:clamp(230px,62vw,46vh);z-index:2}#pic{--r:0px;--hd:0px}#look{left:8px;top:8px;min-height:40px;font-size:13px}#panel{position:static;width:auto;border:0;border-radius:0;overflow:visible}#body{overflow:visible;padding:20px 16px}#foot{position:sticky;bottom:0;background:var(--panel);padding:12px 16px;z-index:3}#seis{position:static;margin:0 16px 20px;overflow-x:auto;max-width:none}#seis svg{min-width:620px}#stats{gap:4px 15px}.cell span{font-size:11px;line-height:1.15;padding:4px 3px 1px;gap:0 3px}.cell.dig span{justify-content:center}.flat #cells{padding:8px}.cine #stage{position:fixed;height:100%;inset:0;z-index:4}#cap{z-index:5}#flash{z-index:6}#cap h2{font-size:32px}#cap p{font-size:17px}.head{display:none!important}}
+@media(max-width:430px){.per{grid-template-columns:minmax(0,1fr) 136px}.three button{font-size:13px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h2:focus{outline:none}
+</style>
+</head>
+<body>
+<header><div><h1 id="when">The Turning: Shelter</h1><p id="sub">Six places on Earth, and five years in the dark</p></div><dl id="stats"></dl></header>
+<div id="stage"><canvas id="view" aria-hidden="true"></canvas><div id="cells"></div><div id="pic" aria-hidden="true"></div><button id="look" data-a="look"></button></div>
+<div id="say" class="sr" role="status"></div>
+<section id="panel"><nav id="tabs"></nav><div id="body"></div><div id="foot"></div></section>
+<div id="seis" hidden></div>
+<div id="cap"><h2></h2><p></p><button data-a="skip">Skip</button></div><div id="flash"></div>
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="sim.js"></script>
+<script src="events.js"></script>
+<script src="events2.js"></script>
+<script src="pictures.js"></script>
+<script src="rooms.js"></script>
+<script src="landscape.js"></script>
+<script src="scene.js"></script>
+<script>
+{
+const X = SIM, W = WORLD, $ = id => document.getElementById(id), KEY = 'sfb-turning-shelter', esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let S = null, tab = 'now', sel = null, copied = false, look = true, set = { pic: 'cover', place: 'alps', role: 'gov', warn: 0, name: '', trade: 'eng' }, sample = null, sampleKey = '';
+const n0 = v => Math.round(v).toLocaleString('en'), n1 = v => S && X.one(S) && v < 100 ? (Math.round(v * 10) / 10).toLocaleString('en') : n0(v), plural = (n, a, b) => n0(n) + ' ' + (n === 1 ? a : b);
+const save = () => { try { S ? localStorage.setItem(KEY, JSON.stringify(S)) : localStorage.removeItem(KEY); } catch {} };
+const load = () => { try { return X.migrate(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } };
+const one = () => S && X.one(S), rn = t => one() ? W.ROOMS1[t][0] : X.ROOMS[t].n, rd = t => one() ? W.ROOMS1[t][1] : X.ROOMS[t].d, tx = t => esc(X.tx(S, t)), HARD = ['Gentle', 'Fair', 'Hard', 'Very hard'], GR = ['Sound', 'Acceptable', 'Poor', 'Dangerous'], grade = r => 'ABCD'[GR.indexOf(X.grade(r))];
+
+/* ---------- sound ---------- */
+let ac, mute = false;
+function rumble(power, len, high) {
+  if (mute) return; try {
+    ac = ac || new AudioContext(); const b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0), k = high || .985; let v = 0;
+    for (let i = 0; i < d.length; i++) { v = v * k + (Math.random() * 2 - 1) * .09; d[i] = v * Math.sin(Math.PI * Math.pow(i / d.length, .7)); }
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = Math.min(1.6, power / 22); s.connect(g).connect(ac.destination); s.start(); return s;
+  } catch {}
+}
+let playing = null;
+
+/* ---------- the scene and what lies over it ---------- */
+const frame = () => { document.documentElement.style.setProperty('--hd', document.querySelector('header').offsetHeight + 'px'); const st = $('stage'), wide = innerWidth > 960; SCENE.size(st.clientWidth, st.clientHeight, wide && !document.body.classList.contains('cine') ? 446 : 0); place(); };
+function place() {
+  if (!SCENE.ok) return; for (const el of $('cells').children) { if (el.dataset.i !== undefined) { const [x, y, w, h] = SCENE.rect(+el.dataset.i); el.style.cssText = `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`; } }
+  const hd = $('cells').querySelectorAll('.head'); if (S && hd.length) { const H = SCENE.heads(), put = []; hd.forEach(el => { const h = H.find(q => q[0] === el.textContent); el.style.display = h ? '' : 'none'; if (!h) return; let y = h[2]; const w = 4 + h[0].length * 4, R = S.rooms.map((r, i) => r && SCENE.rect(i)).find(r => r && h[1] > r[0] && h[1] < r[0] + r[2] && y + 8 > r[1] && y < r[1] + r[3]), min = R ? R[1] + 16 : -1e3, max = R ? R[1] + R[3] - 18 : 1e4; y = Math.max(min, Math.min(max, y)); y = [0, -15, -30, 15, 30, 45].map(d => y + d).find(v => v >= min && v <= max && !put.some(q => Math.abs(q[0] - h[1]) < q[2] + w && Math.abs(q[1] - v) < 14)) ?? y; put.push([h[1], y, w]); el.style.transform = `translate(${h[1].toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }); }
+}
+function cells() {
+  if (!S) return ''; const small = S.phase === 'end' || innerWidth <= (one() ? 960 : 1360), nick = t => small ? (one() && SHORT1[t]) || (!one() && (innerWidth < 600 && { control: 'Radio', turbine: 'Power' }[t] || SHORT[t])) || rn(t) : one() ? { control: 'Radio', turbine: 'Wheel' }[t] || rn(t) : t === 'school' ? 'School' : rn(t);
+  $('cells').style.gridTemplateColumns = `repeat(${S.cols},1fr)`; const busy = S.event || S.outcome || S.triage || S.phase === 'turning' || S.phase === 'end';
+  return S.rooms.map((r, i) => {
+    if (!r) return S.phase !== 'prep' ? (SCENE.ok ? '' : '<div></div>') : `<button class="cell dig ${sel === i ? 'sel' : ''}" data-i="${i}" aria-label="Empty rock, level ${Math.floor(i / S.cols) + 1}, space ${i % S.cols + 1}. Dig here"><span>${small ? 'Dig' : 'Dig here'}</span></button>`;
+    const dead = r.c < 15, prep = S.phase === 'prep', tag = prep ? (r.known ? grade(r) : '?') : dead ? 'Down' : r.c > 99 ? '' : Math.round(r.c) + '%', bad = prep ? r.known && r.q < .6 : r.c < 45, hot = S.triage && S.triage.list.some(t => t.i === i);
+    return `<button class="cell ${sel === i ? 'sel' : ''} ${hot ? 'hot' : ''}" data-i="${i}" aria-label="${rn(r.type)}, ${tag === '?' ? 'uninspected' : tag || 'undamaged'}"><span><em class="nm">${nick(r.type)}</em><em class="${bad ? 'bad' : ''}">${S.first === i ? '▸ ' : ''}${tag}</em></span></button>`;
+  }).join('') + (S.folk && SCENE.ok ? S.folk.map(p => `<b class="head">${esc(p.n)}</b>`).join('') : '');
+}
+const SHORT = { control: 'Control', dorm: 'Beds', stores: 'Store', turbine: 'Turbine', farm: 'Grow', clinic: 'Clinic', shop: 'Shop', school: 'School', hall: 'Hall' }, SHORT1 = { control: 'Radio', dorm: 'Bunks', turbine: 'Wheel', farm: 'Grow', clinic: 'Sick', shop: 'Bench', vault: 'Safe' };
+const hash = n => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
+function seismo() {
+  const el = $('seis'); el.hidden = !S || S.phase === 'prep' || S.phase === 'turning'; if (el.hidden) return;
+  const now = Math.min(60, S.m), mx = m => 14 + m / 60 * 972; let d = `M14 30`;
+  for (let k = 0; k <= now * 6; k++) { const m = k / 6, q = S.quakes.find(q => Math.abs(q.m - m) < .09), a = q ? Math.max(3, q.s * .42) : 1.2; d += q ? `l1.2 ${-a}l2.2 ${a * 1.9}l2 ${-a * 1.4}l1.6 ${a * .5}L${mx(m + 1 / 6).toFixed(1)} 30` : `L${mx(m).toFixed(1)} ${(30 + (hash(k) - .5) * a * 2).toFixed(1)}`; }
+  const first = S.early ? 7 : 4, sx = 1000 / Math.max(el.clientWidth || 1000, innerWidth <= 960 ? 620 : 0); let t = ''; for (let y = 0; y < 5; y++) t += `<path d="M${mx(first + y * 12)} 4v54" stroke="#414141"/><text transform="translate(${mx(first + y * 12) + 5 * sx} 56) scale(${sx.toFixed(3)} 1)" font-size="12" fill="#bebebe" font-family="Public Sans,sans-serif">${2037 + y}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 1000 62" preserveAspectRatio="none" role="img" aria-label="Seismograph of the five years, with ${S.quakes.length} tremors so far">${t}<path d="${d}" fill="none" stroke="#7cc3eb" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="${mx(now)}" cy="30" rx="${(4 * sx).toFixed(2)}" ry="4" fill="#ff784f"/></svg>`;
+}
+
+/* ---------- the picture beside a decision ---------- */
+const missing = new Set(); let shown = '', last = ''; // the picture on screen, and the one of the decision whose result is being read
+function picture() {
+  let k = !S ? (set.pic === 'cover' ? 'cover' : set.pic + '_' + set[set.pic]) : tab !== 'now' || S.triage ? '' : S.outcome ? last : S.event ? last = PICTURES.of[S.event] || '' : S.phase === 'end' ? PICTURES.end(S) : last = ''; if (missing.has(k)) k = '';
+  const on = !!k && (look || !S); $('pic').classList.toggle('on', on); document.body.classList.toggle('pics', on); SCENE.rest(on); $('look').classList.toggle('on', !!k && !!S); $('look').textContent = on ? 'Show the shelter' : 'Show the picture';
+  if (k === shown) return; shown = k; if (!k) return; const old = [...$('pic').children], im = new Image(); im.alt = '';
+  im.onload = () => { im.classList.add('on'); old.forEach(o => { o.classList.remove('on'); setTimeout(() => o.remove(), 600); }); };
+  im.onerror = () => { im.remove(); missing.add(k); if (shown === k) picture(); }; im.src = PICTURES.src(k); $('pic').append(im);
+}
+
+/* ---------- header ---------- */
+function head() {
+  if (!S) { $('when').textContent = 'The Turning: Shelter'; $('sub').textContent = 'In 2036 the Sun will erupt. The Earth\'s crust will slide a quarter turn.'; $('stats').innerHTML = ''; return; }
+  $('when').textContent = S.phase === 'turning' ? 'The Turning' : X.dateOf(S.phase === 'end' ? { ...S, m: S.endM } : S);
+  const st = (a, b, low) => `<div class="${low ? 'low' : ''}"><dt>${a}</dt><dd>${b}</dd></div>`, P = X.pop(S), G = Object.keys(X.GOODS), pl = X.place(S);
+  if (S.phase === 'prep') { $('sub').textContent = `${X.up(S.home)}, ${pl.n}. ${S.t < 4 ? 'The observatory expects it next year' : 'It could come any day'}`; $('stats').innerHTML = st(one() ? 'Money' : 'Budget', n1(S.funds)) + st('People', P + (S.sold ? ' + ' + S.sold : '') + ' / ' + X.beds(S)) + (S.role === 'gov' ? st('Authority', Math.round(S.auth), S.auth < 16) : one() ? st('Talk', Math.round(S.talk), S.talk > 45) : '') + G.map(g => st(X.GOODS[g].n, n1(S[X.key(g)]))).join(''); return; }
+  $('sub').textContent = S.phase === 'survive' ? `${X.up(S.idn)}, month ${S.m} of 60. Outside ${String(X.temp(S)).replace("-", "−")}°C, ash ${X.ash(S)}%` : S.phase === 'end' ? (S.ending.how === 'lost' ? `${X.up(S.idn)} is silent` : 'The end of the hunger years') : ['The sirens', 'The first day', 'The second day', 'The ninth day'][Math.min(3, S.step)];
+  const f = X.forecast(S), net = f.need - f.farm - f.fields - f.trade, mon = net <= 0 ? '∞' : S.food / net > 60 ? '60+' : (S.food / net).toFixed(S.food / net < 10 ? 1 : 0);
+  if (S.bury && S.phase !== 'end') { $('sub').textContent = `Buried, day ${S.bury.day + 1}`; $('stats').innerHTML = st('Air', Math.max(0, S.bury.air) + '%', S.bury.air < 35) + st('People', P) + st('Health', Math.round(S.health), S.health < 45) + st('Hope', Math.round(S.hope), S.hope < 30) + st('Parts', n1(S.parts)); return; }
+  $('stats').innerHTML = st('People', P) + st('Hope', Math.round(S.hope), S.hope < 30) + st('Trust', Math.round(S.trust), S.trust < 30) + st('Health', Math.round(S.health), S.health < 45) + st('Rations', n0(S.food), mon !== '∞' && mon < 6) + (S.phase === 'survive' ? st('Months of food', mon, mon !== '∞' && mon < 6) : '') + st('Power', Math.round(f.p.r * 100) + '%', f.p.r < .95) + ['fuel', 'med', 'parts', 'seed'].map(g => st(X.GOODS[g].n, n1(S[X.key(g)]), g !== 'seed' && g !== 'fuel' && S[g] < (one() ? 5 : 25))).join('');
+}
+
+/* ---------- panels ---------- */
+const btn = (act, label, o = {}) => `<button data-a="${act}" ${o.off ? 'disabled' : ''} class="${o.c || ''}" ${o.p !== undefined ? `aria-pressed="${!!o.p}"` : ''} ${o.l ? `aria-label="${esc(o.l)}"` : ''}>${label}</button>`;
+const step = (act, v, lo, hi, name) => `<div class="step">${btn(act + ':-1', '−', { off: lo, l: 'Fewer: ' + name })}<b>${v}</b>${btn(act + ':1', '+', { off: hi, l: 'More: ' + name })}</div>`;
+const line = (name, d, act, label, off) => `<div class="row"><div><b>${name}</b><small>${d}</small></div>${btn(act, label, { off })}</div>`;
+function cost(o) { const fx = X.val(o.fx, S) || {}; return Object.entries(fx).filter(([k, v]) => X.STOCK.includes(k) && v).map(([k, v]) => (v > 0 ? '+' : '−') + n0(Math.abs(v)) + ' ' + X.label(S, k)).join(', '); }
+function setup() {
+  const old = load(), p = W.PLACES[set.place], r = W.ROLES[set.role], w = W.WARN[set.warn], seg = (k, L) => L.map(([v, n, s, im]) => btn(`set:${k}:${v}`, `${im ? `<img src="${PICTURES.src(im)}" alt="" onerror="this.remove()">` : ''}${n}${s ? `<small>${s}</small>` : ''}`, { p: String(set[k]) === String(v) })).join('');
+  return [`${old ? `<div class="opts" style="margin:0 0 20px">${btn('resume', `Continue: ${esc(old.idn)}<small>${X.dateOf(old)}, ${X.pop(old)} people. A new game replaces it.</small>`)}</div>` : ''}
+    <h2>Where is your shelter?</h2><div class="pick" style="margin-top:14px">${seg('place', Object.entries(W.PLACES).sort((a, b) => HARD.indexOf(a[1].hard) - HARD.indexOf(b[1].hard)).map(([k, q]) => [k, q.n, q.land + '. ' + q.hard, 'place_' + k]))}</div><p class="story" style="font-size:17px">${p.d}</p><p class="dim" style="margin-top:6px">After the Turning: ${p.fate[0].toLowerCase() + p.fate.slice(1)}</p><h3>Difficulty: ${p.hard.toLowerCase()}</h3><p><b>Water.</b> ${W.WATER[p.water]}<br><b>Movement.</b> The land travels about ${p.km.toLocaleString('en')} km.</p>
+    <h3>Your role</h3><div class="pick three">${seg('role', Object.entries(W.ROLES).map(([k, q]) => [k, q.n, '', 'role_' + k]))}</div><p style="margin-top:10px">${set.role === 'org' ? `<b>${X.up(p.org.n)}.</b> ${p.org.d} ` : ''}${r.d}</p><p class="dim" style="margin-top:6px">${r.own}</p>
+    ${set.role === 'one' ? `<h3><label for="fam">Family name</label></h3><input id="fam" maxlength="18" placeholder="${p.sur}" value="${esc(set.name)}" autocomplete="off"><h3>Your trade</h3><div class="pick three">${seg('trade', Object.entries(W.TRADES))}</div>` : ''}
+    <h3>Time to prepare</h3><div class="pick">${seg('warn', W.WARN.map((q, i) => [i, q.n]))}</div><p class="dim" style="margin-top:8px">${w.d}</p>`,
+    btn('new', set.warn === 3 ? 'Close the doors' : 'Begin', { c: 'go' })];
+}
+function eventPanel() {
+  const e = X.ev(S.event);
+  return `<h2>${tx(X.val(e.title, S))}</h2><p class="story">${tx(X.val(e.text, S))}</p><div class="opts">${e.opts.map((o, i) => { const ok = X.canChoose(S, o), c = [cost(o), o.hint && tx(X.val(o.hint, S)) + '.'].filter(Boolean).join('. '); return btn('opt:' + i, tx(X.val(o.t, S)) + (!ok ? `<small>${o.why && o.need && !o.need(S) ? o.why : 'You do not have enough: ' + cost(o)}</small>` : c ? `<small>${c}</small>` : ''), { off: !ok }); }).join('')}</div>`;
+}
+function triagePanel() {
+  const T = S.triage, all = X.teams(S), free = all - T.list.reduce((a, x) => a + x.team, 0), o = one();
+  return [`<h2>${T.wave < 3 ? 'Where do we send help?' : 'Aftershock damage'}</h2><p style="margin-top:10px">You have ${o ? plural(all, 'person who can lift', 'people who can lift') : plural(all, 'rescue team', 'rescue teams')}, <b>${free} still free</b>. Where too few go, ${o ? 'anyone trapped inside is less likely to survive and the room takes more damage.' : 'more people may die and the room takes more damage.'}</p>
+    ${T.list.map((x, i) => { const n = rn(S.rooms[x.i].type), who = x.who && X.byId(S, x.who); return `<div class="row"><div><b>${n}</b> needs ${o ? plural(x.need, 'person', 'people') : plural(x.need, 'team', 'teams')}<small>${tx(x.text)} ${o ? who ? `<b class="warn">${esc(who.n)} is in there.</b>` : 'Nobody is inside.' : x.risk ? plural(x.risk, 'person', 'people') + ' in danger.' : 'Nobody is inside.'}</small></div>${step('team:' + i, x.team, !x.team, !free || x.team >= x.need, n)}</div>`; }).join('')}`, btn('teams', free && T.list.some(x => x.team < x.need) ? 'Send them, keeping ' + free + ' back' : 'Send them', { c: 'go' })];
+}
+function outcomePanel() { const o = S.outcome; return [`<h2>${esc(o.title)}</h2><p class="story">${esc(o.text)}</p>${o.got.length ? `<ul class="got">${o.got.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`, btn('ok', 'Continue', { c: 'go' })]; }
+function roomPanel() {
+  const i = sel, r = S.rooms[i], lvl = Math.floor(i / S.cols) + 1, B = X.role(S).builders, short = b => X.tx(S, b.n).replace(/^(Your|Our) own /, 'Own ').replace(/^A local /, 'Local ').split(' ').slice(0, 2).join(' ');
+  if (!r) return `<h2>Dig on level ${lvl}</h2><p class="dim" style="margin-top:6px">${X.place(S).water > 1 ? ['Closest to the surface. It will shake the most, and the sea goes over it.', 'Shakes hard, and the sea finds its way in.', 'Steadier, and wetter.', 'The steadiest rock, and the first to fill.'][lvl - 1] : X.place(S).water ? ['Closest to the surface. It will shake the most and stay dry.', 'Shakes hard, floods rarely.', 'Steadier, and within reach of the water.', 'The steadiest rock, and the first to flood.'][lvl - 1] : ['Closest to the surface. It will shake the most.', 'Shakes hard.', 'Steadier.', 'The steadiest rock. No flood comes this far.'][lvl - 1]}</p>
+    ${Object.entries(B).map(([k, b]) => `<p class="dim" style="margin-top:6px"><b>${tx(b.n)}.</b> ${b.d}${X.slots(S, k) < 1 ? ' <span class="warn">Busy until next season.</span>' : ''}</p>`).join('')}
+    ${Object.entries(X.ROOMS).filter(([, R]) => !R.fixed).map(([t, R]) => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${rn(t)}</b><small class="dim">${rd(t)}</small><div class="by">${Object.entries(B).map(([k, b]) => { const c = X.price(S, R.cost * b.mul); return btn(`build:${t}:${k}`, `${esc(short(b))}<br><b>${c}</b>`, { off: c > S.funds || X.slots(S, k) < 1 }); }).join('')}</div></div>`).join('')}`;
+  if (S.phase === 'prep') return `<h2>${rn(r.type)}</h2><p>${rd(r.type)}</p><h3>Construction</h3><p>${r.by ? 'Built by ' + tx(B[r.by].n.replace(/^Y/, 'y').replace(/^A /, 'a ').replace(/^O/, 'o')) + '. ' : 'Here from the start. '}${r.known ? 'Inspected: <b>' + X.grade(r).toLowerCase() + ' (' + grade(r) + ')</b>.' : one() ? 'You can\'t tell how well the work will stand up to a tremor.' : 'The certificate says the room is sound. You haven\'t inspected it yet.'}</p><div class="opts">${r.known ? '' : btn('inspect', `Inspect it<small>${X.price(S, 1.5)}. Shows the true quality.</small>`, { off: X.price(S, 1.5) > S.funds })}${r.known && r.q < .9 ? btn('reinforce', `Reinforce it<small>${X.price(S, 5)}. Improves the quality.</small>`, { off: X.price(S, 5) > S.funds }) : ''}</div>`;
+  const alive = r.c >= 15, R = X.ROOMS[r.type];
+  return `<h2>${rn(r.type)}</h2><p>${rd(r.type)}</p><div class="meter" style="margin-top:12px"><span>Condition</span><i style="--v:${r.c}%;--c:${r.c < 45 ? '#ff784f' : '#66bb6a'}"></i><b>${Math.round(r.c)}</b></div><p class="dim">${alive ? (R.use ? `Uses ${one() ? (R.use * .62).toFixed(0) : R.use} power. ` : '') + (r.brace ? 'Braced against tremors.' : '') : 'Collapsed. Repair it to above 15 to use it again.'}</p>
+    <div class="opts">${btn('first', S.first === i ? 'Stop repairing this first' : 'Repair this first', { p: S.first === i })}${alive && !['gate', 'control'].includes(r.type) ? btn('power', r.on ? 'Switch it off' : 'Switch it on') : ''}${r.brace ? '' : btn('brace', 'Brace it with timber<small>15 parts. Halves the damage from aftershocks.</small>', { off: S.parts < 15 })}</div>
+    ${alive && !R.fixed ? `<h3>Refit for another use</h3><p class="dim">20 parts, and the room has to be put back in order.</p><div class="by">${Object.entries(X.ROOMS).filter(([t, q]) => !q.fixed && t !== r.type).map(([t]) => btn('convert:' + t, rn(t), { off: S.parts < 20 })).join('')}</div>` : ''}`;
+}
+function orders() { // a government's decrees or an organization's motions
+  const L = Object.entries(X.orders(S)).filter(([, d]) => !!d.prep === (S.phase === 'prep')), now = S.phase === 'prep' ? S.t : S.m, wait = (S.phase === 'prep' ? 1 : 3) - (now - S.decT), g = S.role === 'gov'; if (!L.length) return '';
+  return `<h3>${g ? 'Decrees' : 'Board motions'}</h3><p class="dim">${g ? `Authority ${Math.round(S.auth)}. ` : ''}${wait > 0 ? S.phase === 'prep' ? 'You have given your order for this season.' : `You can ${g ? 'give another order' : 'bring another motion'} in ${plural(wait, 'month', 'months')}.` : S.phase === 'prep' ? 'You can issue one order each season.' : g ? 'It grows while people trust you.' : 'Motions cost board confidence. Meet the board\'s targets to earn it back.'}</p>${L.map(([k, d]) => line(d.n, d.d, 'decree:' + k, d.a < 0 ? '+' + -d.a : d.a, !X.canDecree(S, k))).join('')}`;
+}
+function prepPanel() {
+  const B = X.role(S).builders, G = X.GOODS, o = one(), left = Object.entries(B).filter(([, b]) => b.max < 9).map(([k, b]) => `${tx(b.n)}: ${X.slots(S, k)} left`).join('. '), full = X.pop(S) + 20 + S.sold > X.beds(S), nx = one() ? X.beds(S) - X.pop(S) : 0;
+  const goods = `<h3>Buy supplies</h3>${Object.entries(G).map(([k, g]) => line(`${n0(X.qty(S, k))} ${g.n.toLowerCase()}`, { food: `You have ${n0(S.food)} and dry space for ${n0(X.cap(S))}`, fuel: 'Covers whatever the turbines cannot', med: o ? 'About one a month for ten people' : 'About ten a month for 500 people', parts: 'For every repair', seed: '40 will sow the first fields', archive: 'Books keep knowledge alive. 100 is a full archive', tech: 'Machine tools, radios and drawings. Slows the fading of the grow lamps. 60 is enough to start a workshop outside', arms: `For the watch, and for the time after. You have ${n0(S.arms)}` }[k], 'buy:' + k, X.price(S, g.c), X.price(S, g.c) > S.funds || (['archive', 'tech'].includes(k) && S[k] >= 100))).join('')}`;
+  const own = o ? `<h3>Who will you invite?</h3><p class="dim">${nx > 0 ? `${plural(nx, 'free bed', 'free beds')}. ` : '<b class="warn">No beds left.</b> '}You can talk to ${2 - S.visits ? plural(2 - S.visits, 'more person', 'more people') : 'nobody else'} this season. Everyone you tell may tell someone.</p>${W.CAND.filter(c => !S.invited.includes(c.id)).map(c => { const n = 1 + (c.with || []).length; return line({ eng: 'Electrician', farm: 'Farmer', medic: 'Medic', guard: 'Soldier', off: 'Teacher', gen: 'No trade' }[c.r] + ', ' + c.a, `${c.d} ${X.up(W.TRAITS[c.t][0])}.`, 'invite:' + c.id, n > 1 ? `Ask, ${n} beds` : 'Ask', S.visits >= 2 || n > nx); }).join('')}
+      <h3>Household decisions</h3>${Object.entries(X.EXTRA).filter(([k]) => !S.extra[k]).map(([k, x]) => line(x.n, x.d, 'special:' + k, 'Do it', x.c && X.price(S, x.c) > S.funds)).join('')}`
+    : S.role === 'org' ? `<h3>Sell places</h3>${line('20 places', `${S.sold} sold. ${n0(Math.max(0, X.roomLeft(S)))} beds free. The price rises with the panic, and so do your costs.`, 'sell', '+' + X.seat(S), X.roomLeft(S) < 20)}` : orders();
+  return [`<p class="story" style="margin:0">${esc(X.news(S))}</p>${S.t ? `<p class="dim" style="margin-top:8px">Prices are ${Math.round((X.price(S, 100) / 100 - 1) * 100)}% higher than when you started.</p>` : ''}
+    <h3>If the doors closed today</h3><ul class="got" style="margin:0;font-weight:400">${X.outlook(S).map(([bad, t]) => `<li${bad ? ' class="warn" style="font-weight:500"' : ''}>${esc(t)}</li>`).join('')}</ul>
+    <h3>Build or inspect rooms</h3><p>Choose a space in the rock to add a room, or a room to inspect it. <span class="dim">${left}.</span></p>${own}${goods}
+    ${o ? '' : `<h3>Recruit workers</h3><p class="dim">${full ? '<b class="warn">No beds left.</b> Dig another dormitory first.' : S.role === 'org' ? 'Beds you neither sell nor fill go to staff families.' : 'Empty beds go to families from the official list when the doors close.'}</p>${Object.entries(X.CREW).map(([k, g]) => line('20 ' + g.n.toLowerCase(), `You have ${S.pp[k]}`, 'hire:' + k, X.price(S, 4), full || X.price(S, 4) > S.funds)).join('')}`}
+    <h3>Shelter upgrades</h3>${Object.entries(X.UPG).filter(([k]) => k !== 'drain' || X.place(S).water).map(([k, u]) => line(u.n, u.d, 'upg:' + k, S.upg[k] ? 'Done' : X.price(S, u.c), S.upg[k] || X.price(S, u.c) > S.funds)).join('')}`,
+    btn('season', S.t < 4 ? 'Go to the next season' : 'Go on, if there is time', { c: 'go' })];
+}
+const mini = (p, more = '') => `<div class="bars"><span>Health</span><i class="bar" style="--v:${p.hp}%;--c:${p.hp < 40 ? '#ff784f' : '#66bb6a'}"></i><span>Mood</span><i class="bar" style="--v:${p.md}%;--c:${p.md < 30 ? '#ff784f' : '#ffba4b'}"></i></div>${more}`;
+const TR = { eng: 'electrician', farm: 'farmer', medic: 'nurse', guard: 'soldier', off: 'teacher', gen: 'no trade' };
+const WHY = { health: 'Health', hope: 'Hope', trust: 'Trust' };
+function why() { // the reasons behind this month's changes
+  return Object.entries(WHY).filter(([k]) => S.why[k] && Math.abs(S.why[k].d) >= 1).map(([k, n]) => { const w = S.why[k], up = w.d > 0, pick = v => w.L.filter(x => x[1] === v).map(x => x[0]).slice(0, 3).join(', '), a = pick(up ? 1 : -1), b = pick(up ? -1 : 1); return `<p class="dim"><b style="color:var(--${up ? 'ok' : 'bad'})">${n} ${up ? '+' : '−'}${Math.round(Math.abs(w.d))}.</b> ${esc(X.up(a || 'many small things'))}.${b ? ` ${up ? 'Held back by' : 'Helped by'}: ${esc(b)}.` : ''}</p>`; }).join('');
+}
+function workPanel() {
+  const f = X.forecast(S), o = one(), free = X.crews(S) - X.usedCrews(S), net = f.farm + f.fields + f.trade - f.need, q = v => o ? (Math.round(v * 10) / 10) : n0(v);
+  const seg = (k, set, act) => `<div class="seg">${Object.entries(set).map(([v, x]) => btn(act + ':' + v, x.n, { p: S[k] === v })).join('')}</div>`;
+  const J = o ? { repair: 'Repairs', farm: 'Grow rooms', care: 'Care for the sick', watch: 'Keep watch', school: 'Teach', surface: 'Work outside' } : null;
+  const jobs = o ? `<h3>Assign jobs</h3>${S.folk.map(p => `<div class="per"><div><b>${esc(p.n)}</b> <span class="dim" style="display:inline">${p.a}, ${p.a < 12 ? 'child' : TR[p.r]}</span></div>${X.works(p) ? `<select data-job="${p.id}" aria-label="Work for ${esc(p.n)}"><option value="">Rest</option>${Object.entries(J).map(([k, n]) => `<option value="${k}" ${p.job === k ? 'selected' : ''} ${k === 'surface' && S.door === 'shut' ? 'disabled' : ''}>${n}${X.suits(p, k) ? ' +' : ''}</option>`).join('')}</select>` : `<span class="dim">${p.a < 12 ? 'Too young to work' : 'Too ill to work'}</span>`}${mini(p)}</div>`).join('')}<p class="dim" style="margin-top:8px">Each grow room needs one person. ${X.ash(S) > 35 ? 'The ash outside still kills. ' : ''}People at rest keep hope up. A + marks what someone is good at.</p>`
+    : `<h3>${X.crews(S) > 10 ? 'Twelve' : 'Ten'} crews, ${free || 'none'} resting</h3>${Object.entries(X.JOBS).map(([k, j]) => `<div class="row"><div><b>${j.n}</b><small>${k === 'surface' && S.door === 'shut' ? 'The doors are sealed.' : k === 'surface' && X.ash(S) > 35 ? 'The ash still kills people out there.' : j.d}</small></div>${step('job:' + k, S.jobs[k], !S.jobs[k], free < 1 || (k === 'surface' && S.door === 'shut'), j.n)}</div>`).join('')}<p class="dim" style="margin-top:8px">Crews at rest keep hope up.</p>`;
+  const g = S.goal && X.GOALS[S.goal.id], board = S.role === 'org' && !S.flags.dissolved ? `<h3>The board</h3><p>${g ? `${g.t}, by ${X.dateOf({ ...S, m: S.goal.due })}. <b class="${g.ok(S) ? '' : 'warn'}">${g.ok(S) ? 'You meet this today.' : 'Not yet.'}</b>` : 'No goal is set.'}</p><div class="meter"><span>Confidence</span><i style="--v:${S.board}%;${S.board < 30 ? '--c:#ff784f' : ''}"></i><b>${Math.round(S.board)}</b></div>` : '';
+  if (sel === 'sure') { const L = X.leaving(S), n = Math.round(X.pop(S) * L.die); return [`<h2>Leave the shelter for good?</h2><p class="story">${L.left ? `There are ${plural(L.left, 'month', 'months')} left before the hunger years end. ${n ? `About ${n0(n)} of ${n0(X.pop(S))} would not live through them` : 'With luck you would all live through them'}, and ${Math.round((1 - L.keep) * 100)}% of the food would be eaten or lost.` : 'The hunger years are over.'}</p><p class="dim" style="margin-top:10px">Good health, seed, farmers, friends outside and a place to go all make it safer.</p>`, btn('leave', 'Leave now, for good', { c: 'go' }) + btn('back', 'Stay')]; }
+  return [`${S.report.length ? `<ul class="got" style="margin:0 0 4px">${S.report.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>A quiet month.</p>'}${why()}${board}
+    <h3>Food this month</h3><p>${q(f.farm)} grown inside${f.fields > .3 ? ', ' + q(f.fields) + ' from the fields' : ''}${f.trade > .3 ? ', ' + q(f.trade) + ' from trade' : ''}. ${q(f.need)} eaten. <b class="${net < 0 ? 'warn' : ''}">${net < 0 ? '−' : '+'}${q(Math.abs(net))}</b></p>${X.lamps(S.m, S.tech) < .95 ? `<p class="dim">The grow lamps are down to ${Math.round(X.lamps(S.m, S.tech) * 100)}% and cannot be replaced.</p>` : ''}${f.water < .97 ? `<p class="warn">Clean water covers only ${Math.round(f.water * 100)}% of what people need.</p>` : ''}${f.crowd > 1.02 ? `<p class="dim">${(n => n === '1' ? '1 person has' : n + ' people have')(n0(f.P - X.beds(S)))} no bed of their own.</p>` : ''}${f.p.burn > 1 ? `<p class="dim">Burning ${n0(f.p.burn)} fuel a month to cover the shortfall in power.</p>` : ''}${f.p.r < .97 ? '<p class="dim">Short of power: mend a turbine, or choose a room and switch it off.</p>' : ''}
+    <h3>Rations</h3>${seg('ration', X.RATIONS, 'ration')}<h3>Doors</h3>${seg('door', X.DOORS, 'door')}${S.door !== 'shut' && !X.live(S.rooms[0]) ? `<p class="warn">The ${o ? 'hatch' : 'gate'} is wrecked. Nobody can get out until it is repaired.</p>` : ''}${X.live(S.rooms[0]) !== X.live(S.rooms[1]) ? `<p class="warn">Air comes in only through ${X.live(S.rooms[0]) ? `the ${o ? 'hatch' : 'gate'}` : 'the air shaft'}. If that goes too, you have days.</p>` : ''}${jobs}${orders()}${after()}`,
+    btn('month', 'Next month', { c: 'go' }) + (S.m >= 24 ? btn('leave', 'Leave…') : '')];
+}
+const after = () => `<h3>Put aside for the time after</h3>${X.legacy(S).map(x => `<div class="meter"><span>${x.n}</span><i style="--v:${x.v * 100}%;${x.v < .4 ? '--c:#ff784f' : ''}"></i><b>${Math.round(x.v * 100)}</b></div>`).join('')}<p class="dim">100 is enough to start again with.${X.vault(S) ? '' : ` <b class="warn">There is no ${rn('vault').toLowerCase()}, so damp spoils a little every month.</b>`}</p>`;
+function peoplePanel() {
+  const id = X.identity(S), C = { ret: '#0575bc', kee: '#a12577', lis: '#6b3fa8', bui: '#2f7a4f' }, o = one();
+  const M = (k, n) => `<div class="meter"><span>${n}</span><i style="--v:${S[k]}%;${S[k] < 30 && k !== 'accept' ? '--c:#ff784f' : ''}"></i><b>${Math.round(S[k])}</b></div>`;
+  return `<h2>${esc(X.up(S.phase === 'prep' ? S.home : id.name))}</h2><p class="story">${id.sub.join(' ')} ${id.state}</p>
+    ${o ? `<h3>Who's here</h3>${S.folk.map((p, i) => `<div class="per"><div><b>${esc(p.n)}</b>${i ? '' : ' (you)'}</div><span class="dim">${p.a}, ${p.a < 12 ? 'child' : TR[p.r]}</span>${mini(p, `<small>${X.up(W.TRAITS[p.t][0])}. ${W.TRAITS[p.t][1]}</small>`)}</div>`).join('')}${S.lost.length ? `<p class="dim" style="margin-top:10px">Not here: ${S.lost.map(p => `${esc(p.n)} (${p.how === 'dead' ? 'died' : 'left'}, ${p.d})`).join(', ')}.</p>` : ''}` : ''}
+    <h3>How people are doing</h3>${M('hope', 'Hope')}${M('trust', 'Trust in you')}${M('health', 'Health')}${M('accept', 'Acceptance')}${M('learning', 'Knowledge')}${S.cruel > 8 ? `<div class="meter"><span>Cruelty</span><i style="--v:${S.cruel}%;--c:#ff784f"></i><b>${Math.round(S.cruel)}</b></div>` : ''}<p class="dim">Acceptance is how far people have let go of the old world.</p>
+    ${o ? '' : `<h3>Faction support</h3><div class="fac">${Object.entries(S.fac).map(([k, v]) => `<span style="width:${v}%;background:${C[k]}" title="${X.FACTIONS[k].n}">${v > 17 ? X.FACTIONS[k].n : ''}</span>`).join('')}</div>${Object.entries(X.FACTIONS).map(([k, f]) => `<p class="dim"><b style="color:var(--ink)">${f.n}, ${Math.round(S.fac[k])}%.</b> ${f.d}</p>`).join('')}`}
+    <h3>How people live together</h3>${Object.entries(X.AXES).map(([k, [a, b]]) => `<div class="axis"><div><span>${a}</span><span>${b}</span></div><i style="--v:${50 + S.ax[k] / 2}%"></i></div>`).join('')}
+    <h3>Customs</h3>${S.customs.length ? S.customs.map(c => `<p style="padding:5px 0"><b>${tx(X.CUSTOMS[c.id].n)}</b><small class="dim">${tx(X.CUSTOMS[c.id].d)} Since ${c.d}.</small></p>`).join('') : '<p class="dim">None yet. They form out of what you decide in hard moments.</p>'}
+    ${o ? '' : `<h3>Who's here</h3><p>${[[S.pp.eng, 'engineer'], [S.pp.farm, 'farmer'], [S.pp.medic, 'medic'], [S.pp.guard, 'guard'], [S.pp.off, S.role === 'org' ? 'member' : 'official']].map(([n, w]) => plural(n, w, w + 's')).join(', ')}, ${n0(S.pp.gen)} others and ${plural(S.pp.kids, 'child', 'children')}. ${n0(S.dead)} dead, ${n0(S.born)} born.</p>`}`;
+}
+const logPanel = () => `<h2>Shelter log</h2><ul id="log">${[...S.log].reverse().map(l => `<li><small class="dim">${l.d}</small>${esc(X.tx(S, l.text))}</li>`).join('')}</ul>`;
+function endPanel() {
+  const E = S.ending, P = X.pop(S), id = X.identity(S), nm = id.name, sv = X.exportSave(S), o = one(), pl = X.place(S);
+  if (!sv) return [`<h2>${E.how === 'lost' ? 'No one survives' : 'They put you outside'}</h2><p class="story">${E.by === 'air' ? `The air runs out ${S.endM ? 'in ' + X.dateOf({ ...S, m: S.endM }) : 'before the first month is over'}. Behind the rock everything is still in its place, the beds, the bowls and the lamps, and nobody has touched the seed.` : E.by === 'sea' ? 'The water comes down the shaft faster than anyone can climb. By evening the mountain is quiet. The sea goes on over it.' : E.how === 'lost' ? o ? `By ${X.dateOf({ ...S, m: S.endM })} there's no one left strong enough to turn the fan by hand. The air grows thick in the bunk room. On the table the book lies open at the last entry.` : `By ${X.dateOf({ ...S, m: S.endM })} there are ${P} left. It takes more hands than that to keep the pumps going. For a while someone still makes the rounds, recording how fast the water rises.` : `They give you a coat and three days' food. You have to ask someone to hold the bundle while you get your arms into the sleeves. Behind you the ${o ? 'hatch' : 'gate'} closes on ${P} people who have decided to try running the shelter without you.`}</p><p>${S.endM ? `You kept them going for ${plural(S.endM, 'month', 'months')}. ` : ''}${n0(S.dead)} died in your care.</p>`, btn('menu', 'Start again', { c: 'go' })];
+  const k = S.learning, t = [], early = E.how === 'early', D = X.dateOf({ ...S, m: early ? 60 : S.endM });
+  t.push(`${early ? `They leave ${plural(60 - S.endM, 'month', 'months')} early. By the time the hunger years end they have lost ${n0(E.lost)} more in the open. ` : ''}In ${D}, ${o ? `${S.folk.map(p => p.n).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${P === 1 ? 'stands' : 'stand'}` : `${n0(P)} people stand`} on the slope and ${P === 1 ? 'shades' : 'shade'} their eyes. ${S.born ? `${n0(S.born)} ${S.born === 1 ? 'was' : 'were'} born inside. ` : ''}${n0(S.dead)} ${S.dead === 1 ? 'is' : 'are'} dead. The survivors call themselves ${nm}.`);
+  t.push(id.sub.join(' ') + ' ' + (S.cruel > 45 ? 'They\'ve agreed to keep some of what happened underground from their children.' : S.cruel < 10 ? 'Even the children are free to read the whole account of what happened underground.' : 'At public readings a finger sometimes slips down the page, past a name or a whole paragraph.'));
+  t.push(k > 70 ? 'The young people who learnt their trades underground can cut a bearing or set a broken bone. Some can even work out the orbit of a satellite.' : k > 40 ? 'They can repair most of what they bring with them. The rest they wrap carefully and put away for someone who might know how.' : 'Some of the machines have come all this way without anyone who knows how to start them. The metal will go into ploughs.');
+  t.push(S.court > 25 ? `Somebody from ${pl.court} is waiting on the road with a list of places that need help.` : S.outside > 25 ? 'There is smoke in the valley, and someone has already put water on to boil.' : S.outside < -20 ? 'As they start down the slope the last open door in the valley closes.' : 'The road is empty. They\'ll have to go down and knock.');
+  if (S.settle) t.push({ river: o ? 'They are going to a farm with half a roof.' : 'They are going down to the river flat, where there is a metre of new soil and somebody else\'s smoke.', town: o ? 'They are going to the school in town. The names are still over the coat hooks.' : 'They\'re heading for the ruined town. Before they can move into the houses they\'ll have to bury the dead.', hill: o ? 'They aren\'t going far. Four walls have been paced out in the grass on top of the hill.' : 'They\'ll stay on this slope. The first houses are already standing.' }[S.settle] + (S.flags.lamp ? ' At dusk a light comes on in the shelter behind them.' : ''));
+  if (S.place === 'kunlun') t.push(S.flags.march ? 'The first snow came in August. Every family has its list of what to carry. They turn northeast.' : 'The first snow came in August. By next winter they\'ll need to find a way to live on frozen ground.');
+  const s = sv.stock;
+  return [`<h2>${esc(X.up(nm))} ${/s$/.test(nm) ? 'survive' : 'survives'}</h2>${t.map(x => `<p class="story">${esc(x)}</p>`).join('')}
+    <h3>What they take with them</h3><p>${n0(s.rations)} rations, ${n0(s.seed)} seed, ${n0(s.medicine)} medicine, ${n0(s.parts)} parts, ${n0(s.machines)} machines, ${n0(s.weapons)} weapons and ${s.books}% of an archive.${sv.society.customs.length ? ' Their customs: ' + sv.society.customs.map(c => tx(X.CUSTOMS[c.id].n).toLowerCase()).join(', ') + '.' : ''}</p>
+    <h3>Their chances outside: ${(c => c > .75 ? 'good' : c > .55 ? 'fair' : c > .35 ? 'poor' : 'very poor')(X.chance(S))}</h3>${X.legacy(S).map(x => `<div class="meter"><span>${x.n}</span><i style="--v:${x.v * 100}%;${x.v < .4 ? '--c:#ff784f' : ''}"></i><b>${Math.round(x.v * 100)}</b></div>`).join('')}
+    <h3>Save for the civilization game</h3><p class="dim">Keep this text. The next game will start from it.</p><textarea id="code" readonly aria-label="Save for the civilization game">${esc(JSON.stringify(sv))}</textarea>`, btn('copy', copied ? 'Copied' : 'Copy the save', { c: 'go' }) + btn('menu', 'New game')];
+}
+function render(top) {
+  if (!S) { const k = set.place + set.role; if (k !== sampleKey) { sampleKey = k; sample = X.newGame(5, { place: set.place, role: set.role, warn: 6 }); sample.step = 0; sample.phase = 'prep'; sample.t = 1; } }
+  if (!SCENE.busy) { SCENE.wide(!S || S.phase === 'end'); SCENE.set(S || sample); SCENE.focus(S && typeof sel === 'number' ? sel : null); }
+  $('stage').classList.toggle('one', !!one()); head(); seismo(); $('cells').innerHTML = cells();
+  let R; const busy = S && (S.outcome || S.triage || S.event);
+  if (!S) R = setup();
+  else if (tab === 'people') R = [peoplePanel(), ''];
+  else if (tab === 'log') R = [logPanel(), ''];
+  else if (S.outcome) R = outcomePanel();
+  else if (S.phase === 'end') R = endPanel();
+  else if (S.triage) R = triagePanel();
+  else if (S.event) R = [eventPanel(), ''];
+  else if (typeof sel === 'number') R = [roomPanel(), btn('back', S.phase === 'prep' ? 'Back to the plan' : 'Back to the work')];
+  else R = S.phase === 'prep' ? prepPanel() : workPanel();
+  $('tabs').innerHTML = S ? [['now', S.phase === 'end' ? 'Ending' : busy ? 'Now' : S.phase === 'prep' ? 'Plan' : 'Work'], ['people', 'People'], ['log', 'Log']].map(([k, n]) => `<button data-a="tab:${k}" aria-current="${tab === k}">${n}</button>`).join('') + btn('mute', mute ? 'Sound off' : 'Sound on') : '';
+  const y = $('body').scrollTop; $('body').innerHTML = R[0]; $('foot').innerHTML = R[1]; $('body').scrollTop = top ? 0 : y; place(); picture(); if (top) { const b = $('body'); b.classList.remove('in'); b.offsetWidth; b.classList.add('in'); }
+  if (top && innerWidth <= 960 && S) scrollTo({ top: document.querySelector('header').offsetHeight });
+}
+
+/* ---------- actions ---------- */
+function flow() { // run the Turning forward until something needs an answer
+  if (S.phase !== 'turning' || S.event || S.triage || S.outcome) return;
+  const w = S.step, before = JSON.parse(JSON.stringify(S)); X.turningStep(S); if (S.step === w || w > 2) return;
+  const T = S.triage; const [t, x] = X.waveText(S, w), got = S.report; S.outcome = { title: t, text: x, got }; last = PICTURES.wave(S, w); $('cap').children[0].textContent = t; $('cap').children[1].textContent = x;
+  document.body.classList.add('cine'); frame(); playing = [() => rumble(9, 7.5, .97), () => rumble(60, 9), () => rumble(36, 9, .96)][w]();
+  SCENE.play(['sun', 'ground', 'water'][w], before, S, () => { document.body.classList.remove('cine'); try { playing && playing.stop(ac.currentTime + .4); } catch {} frame(); render(true); }, f => $('flash').style.opacity = f * .93);
+}
+const DO = {
+  set(k, v) { if (k === 'warn') v = +v; set[k] = v; if (k === 'place' || k === 'role') set.pic = k; return 1; }, look() { look = !look; return 1; },
+  new() { S = X.newGame((Math.random() * 1e9) | 0, { ...set, name: set.name.trim(), warn: W.WARN[set.warn].t }); S.outcome = null; tab = 'now'; sel = null; copied = false; },
+  menu() { S = null; set.pic = 'cover'; sel = null; tab = 'now'; sampleKey = ''; try { localStorage.removeItem(KEY); } catch {} },
+  resume() { S = load(); tab = 'now'; sel = null; }, skip() { SCENE.skip(); return 1; },
+  tab(t) { tab = t; }, back() { sel = null; }, mute() { mute = !mute; return 1; },
+  opt(i) { X.choose(S, +i); }, ok() { S.outcome = null; flow(); },
+  team(i, d) { const x = S.triage.list[i], free = X.teams(S) - S.triage.list.reduce((a, q) => a + q.team, 0); if ((+d < 0 && x.team) || (+d > 0 && free && x.team < x.need)) x.team += +d; return 1; },
+  teams() { const got = X.resolveTriage(S); last = ''; S.outcome = { title: 'Rescue report', text: one() ? X.pop(S) + ' of you can still answer.' : X.pop(S) + ' people are alive under the rock.', got: [...got, ...S.report.filter(r => r.includes('collapsed'))] }; },
+  build(t, b) { if (X.build(S, sel, t, b)) sel = null; }, inspect() { X.inspect(S, sel); return 1; }, reinforce() { X.reinforce(S, sel); return 1; },
+  buy(g) { X.buy(S, g); return 1; }, hire(g) { X.hire(S, g); return 1; }, upg(u) { X.upgrade(S, u); return 1; }, invite(c) { X.invite(S, c); return 1; }, special(c) { X.special(S, c); return 1; }, sell() { X.sell(S); return 1; }, decree(d) { X.decree(S, d); return 1; },
+  season() { X.nextSeason(S); sel = null; },
+  job(k, d) { const v = S.jobs[k] + +d; if (v >= 0 && (+d < 0 || X.usedCrews(S) < X.crews(S))) S.jobs[k] = v; return 1; },
+  ration(v) { S.ration = v; return 1; }, door(v) { S.door = v; if (v === 'shut' && !one()) S.jobs.surface = 0; if (one()) X.sync(S); return 1; },
+  first() { S.first = S.first === sel ? null : sel; return 1; }, power() { S.rooms[sel].on = !S.rooms[sel].on; return 1; }, brace() { X.brace(S, sel); return 1; }, convert(t) { X.convert(S, sel, t); return 1; },
+  month() { sel = null; X.endMonth(S); $('say').textContent = S.report.join(' ') || 'A quiet month.'; if (S.quake) { SCENE.jolt(S.quake); rumble(S.quake, S.quake > 20 ? 3.5 : 1.8); } },
+  leave() { if (sel === 'sure') { sel = null; X.emerge(S); } else sel = 'sure'; },
+  copy() { const c = $('code'); c.select(); navigator.clipboard?.writeText(c.value).then(() => { copied = true; render(); }, () => {}); return 1; },
+};
+function act(a) { const [f, ...p] = a.split(':'), keep = DO[f](...p); if (S) save(); render(!keep); const el = document.querySelector(`[data-a="${a}"]`); if (el && !el.disabled) el.focus({ preventScroll: true }); else if (document.activeElement === document.body) { const h = $('body').querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } } // a screen reader starts at the new heading
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) return act(b.dataset.a); const c = e.target.closest('.cell'); if (c && S) pickRoom(+c.dataset.i); });
+document.addEventListener('change', e => { const j = e.target.dataset?.job; if (j) { X.byId(S, +j).job = e.target.value || null; X.sync(S); save(); render(); document.querySelector(`[data-job="${j}"]`)?.focus({ preventScroll: true }); } });
+document.addEventListener('input', e => { if (e.target.id === 'fam') set.name = e.target.value; });
+function pickRoom(i) { if (S.phase === 'turning' || S.phase === 'end' || S.event || S.outcome || S.triage) return; sel = sel === i ? null : i; tab = 'now'; render(true); document.querySelector(`.cell[data-i="${i}"]`)?.focus({ preventScroll: true }); }
+document.addEventListener('keydown', e => {
+  if (SCENE.busy) { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); SCENE.skip(); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || !S || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName)) return;
+  if (/^[1-4]$/.test(e.key)) document.querySelector(`[data-a="opt:${e.key - 1}"]:not(:disabled)`)?.click();
+  if (e.key === 'n' && !e.repeat) document.querySelector('[data-a=season]:not(:disabled),[data-a=month]:not(:disabled),[data-a=ok]')?.click(); // never a choice, a rescue or a new game
+  if (e.key === 'Escape' && sel !== null) act('back');
+});
+addEventListener('resize', frame); new ResizeObserver(frame).observe(document.querySelector('header'));
+if (!SCENE.init($('view'), { onFrame: place, calm: location.hash === '#calm' })) document.body.classList.add('flat');
+render(); frame(); render();
+window.GAME = { get S() { return S; }, set S(v) { S = v; render(true); }, act, render };
+}
+</script>
+</body>
+</html>
