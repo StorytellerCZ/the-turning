@@ -27,6 +27,10 @@ function check(S) {
   if (S.folk) { assert.equal(S.folk.length, X.pop(S)); assert.equal(new Set(S.folk.map(p => p.id)).size, S.folk.length); assert.equal(new Set(S.folk.map(p => p.n)).size, S.folk.length, 'two people with one name'); for (const p of S.folk) assert(p.n && p.hp >= 0 && p.hp <= 100 && p.md >= 0, JSON.stringify(p)); }
 }
 const clean = t => { assert(typeof t === 'string' && !/\{\w+\}|undefined|NaN/.test(t), t); return t; };
+function guide(S) { // the advice on the page: readable, and its button leads somewhere
+  for (const [t, go] of S.phase === 'prep' ? X.outlook(S).map(x => [x[1], x[3]]) : X.alerts(S).map(x => [x.t, x.go])) {
+    clean(t); const [k, v] = go.split(':'); assert(k === 'tab' ? ['now', 'build', 'goods', 'people', 'crews', 'after'].includes(v) : k === 'at' ? ['door', 'ration', 'board'].includes(v) : k === 'want' ? X.ROOMS[v] : k === 'room' && S.rooms[+v], t + ' leads to ' + go); }
+}
 function play(seed, bot, ch, o) {
   let S = X.newGame(seed, { warn: 6, ...o }); const st = {};
   for (let n = 0; S.phase !== 'end'; n++) {
@@ -36,6 +40,7 @@ function play(seed, bot, ch, o) {
     if (S.triage) { let t = X.teams(S); for (const x of [...S.triage.list].sort((a, b) => b.risk - a.risk)) { const k = bot === 'idle' ? 0 : Math.min(t, x.need); x.team = k; t -= k; } X.resolveTriage(S).forEach(clean); continue; }
     if (S.event) { const E = X.ev(S.event); assert(E, 'missing event ' + S.event); clean(X.tx(S, X.val(E.title, S))); clean(X.tx(S, X.val(E.text, S))); const L = E.opts.map((_, i) => i).filter(i => X.canChoose(S, E.opts[i])); assert(L.length, 'no option in ' + E.id); clean(X.choose(S, pick[ch](L)).text); seen[E.id] = 1; continue; }
     if (S.phase === 'turning') X.turningStep(S); else { bots[bot](S); X.endMonth(S); S.report.forEach(clean); }
+    if (S.phase === 'prep' || S.phase === 'survive') guide(S);
   }
   S.log.forEach(l => clean(l.text)); return { S, st };
 }

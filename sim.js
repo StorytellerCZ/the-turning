@@ -328,18 +328,36 @@ function autoPrep(S, until = 6) { // a sensible director; used for late starts a
   }
 }
 
-// what the plan is still missing, as if the doors closed today: [is it a problem, words]
+// what the plan is still missing, as if the doors closed today: [2 a problem, 1 soon, 0 fine; words, icon, where to deal with it]
 function outlook(S) {
   const P = Math.max(pop(S) + S.sold, one(S) ? 0 : beds(S)), k = one(S) ? .62 : 1, n = t => have(S, t).length, L = [], months = S.food / P, grown = Math.round(n('farm') * (one(S) ? 5 : 120) / P * 100);
-  const make = 45 * place(S).turb * n('turbine'), need = (12 + place(S).cold + sum(S.rooms.filter(Boolean).map(r => ROOMS[r.type].use))) * k, gap = need - make, water = n('well') * (one(S) ? 16 : 350);
-  L.push([months < 5 || (months < 12 && grown < 60), `Food for ${months < 10 ? Math.round(months * 10) / 10 : Math.round(months)} months for ${P} people. ${grown ? `What you grow would cover about ${Math.min(100, grown)}% of it.` : 'Nothing is grown.'}`]);
-  L.push([gap > 0 && S.fuel / gap < 24, gap <= 0 ? 'Enough power without fuel.' : `${n('turbine') ? 'Too little power.' : `No ${roomName(S, 'turbine').toLowerCase()}.`} The fuel would last ${Math.floor(S.fuel / gap)} months, and then the pumps and the lamps stop.`]);
-  if (water < P) L.push([true, `Clean water for ${water} of them.`]);
-  if (!n('clinic')) L.push([true, `No ${roomName(S, 'clinic').toLowerCase()}, so nobody can use the medicine.`]);
-  if (!S.upg.shield) L.push([true, 'The wiring is not shielded from the Sun.']);
-  if (!n('vault')) L.push([true, `No ${roomName(S, 'vault').toLowerCase()}. Seed, books, machines and weapons are not safe.`]);
-  const few = legacy(S).filter(x => x.v < .5 && ['seed', 'archive', 'tech', 'arms'].includes(x.k)).map(x => x.n.toLowerCase()); if (few.length) L.push([S.t > 2, `Too little put aside for the time after: ${few.join(', ')}.`]);
-  return L;
+  const make = 45 * place(S).turb * n('turbine'), need = (12 + place(S).cold + sum(S.rooms.filter(Boolean).map(r => ROOMS[r.type].use))) * k, gap = need - make, water = n('well') * (one(S) ? 16 : 350), dig = t => 'want:' + t, name = t => roomName(S, t).toLowerCase();
+  const lack = 60 * (1 - grown / 100); L.push([months < 5 || (months < 12 && grown < 60) ? 2 : months < lack * .6 ? 1 : 0, `${P} people have ${months < 1 ? 'less than a month' : `about ${months < 10 ? Math.round(months * 10) / 10 : Math.round(months)} ${Math.round(months * 10) === 10 ? 'month' : 'months'}`} of food in store. ${grown ? `Indoor crops could cover about ${Math.min(100, grown)}% of their needs.` : `Build a ${name('farm')} to grow food.`}`, 'food', grown < 60 ? dig('farm') : 'tab:goods']);
+  L.push([gap > 0 && S.fuel / gap < 24, gap <= 0 ? 'You can meet current demand without fuel.' : S.fuel / gap >= 60 ? 'At this rate, you have fuel for at least five years.' : `${n('turbine') ? 'Your rooms need more power than you generate.' : `No ${name('turbine')} yet.`} ${S.fuel / gap < 1 ? 'Less than a month of fuel left.' : `You have fuel for ${Math.floor(S.fuel / gap)} ${S.fuel / gap < 2 ? 'month' : 'months'} at this rate.`}`, 'power', dig('turbine')]);
+  L.push([water < P, water < P ? `Clean water for ${water} of ${P} people. Build a well.` : 'Clean water for everyone.', 'water', dig('well')]);
+  L.push([!n('clinic'), n('clinic') ? 'You have a place to treat the sick.' : `Build ${one(S) ? 'a' : 'an'} ${name('clinic')} to treat the sick.`, 'health', dig('clinic')]);
+  L.push([!S.upg.shield, S.upg.shield ? 'Shielded wiring reduces damage from the solar flare.' : 'Choose Shielded wiring under Upgrades to limit damage from the solar flare.', 'u_shield', 'tab:build']);
+  L.push([!n('vault'), n('vault') ? 'Seed, books, machines and weapons are protected from damp.' : `Build a ${name('vault')} to keep seed, books, machines and weapons dry.`, 'r_vault', dig('vault')]);
+  const few = legacy(S).filter(x => x.v < .5 && ['seed', 'archive', 'tech', 'arms'].includes(x.k)).map(x => x.n.toLowerCase()); if (few.length) L.push([S.t > 2 ? 2 : 1, `Stock up for life outside. You’re short of ${few.join(', ')}.`, 'flag', 'tab:goods']);
+  return L.map(x => [x[0] === true ? 2 : +x[0], ...x.slice(1)]).sort((a, b) => b[0] - a[0]);
+}
+// what needs the player this month, worst first: s 2 urgent, 1 soon, 0 a chance; k icon, t words, go where to deal with it
+function alerts(S) {
+  const f = forecast(S), L = [], J = S.jobs, add = (s, k, t, go) => L.push({ s, k, t, go }), idx = r => 'room:' + S.rooms.indexOf(r), low = t => have(S, t).sort((a, b) => a.c - b.c)[0], weak = t => low(t) ? idx(low(t)) : 'tab:crews', mth = n => n < 1 ? 'less than a month' : n < 1.5 ? 'about a month' : 'about ' + Math.round(n) + ' months';
+  const net = f.need - f.farm - f.fields - f.trade, mon = net > 0 ? S.food / net : 99, halls = have(S, 'farm').filter(r => live(r) && r.on).length, idle = halls - J.farm, free = crews(S) - usedCrews(S), nm = r => roomName(S, r.type);
+  if (mon < 10) add(mon < 5 ? 2 : 1, 'food', `Food will last ${mth(mon)} at this rate.${idle >= 1 ? ` Assign more ${one(S) ? 'people to grow rooms' : 'crews to growing halls'}.` : S.ration === 'full' ? ' Consider reducing rations.' : ''}`, idle >= 1 ? 'tab:crews' : 'at:ration');
+  if (f.p.r < .97) add(2, 'power', `You have ${Math.round(f.p.r * 100)}% of the power you need. ${low('turbine') ? `Check the ${roomName(S, 'turbine').toLowerCase()} or switch off an unused room.` : 'Switch off unused rooms.'}`, weak('turbine')); else if (f.p.burn > .5 && S.fuel / f.p.burn < 8) add(1, 'fuel', `Fuel will last ${mth(S.fuel / f.p.burn)} at this rate. Switch off unused rooms to save it.`, weak('turbine'));
+  if (f.water < .97) add(2, 'water', `Clean water for ${Math.round(f.water * 100)}% of your people. ${low('well') ? 'Check the well and its power supply.' : 'Refit a room as a well.'}`, weak('well'));
+  const [g, c] = S.rooms; if (!live(g) !== !live(c)) add(2, 'airl', `Only ${live(g) ? `the ${nm(g).toLowerCase()}` : 'the air shaft'} still lets air in. ${live(g) ? 'Repair the ventilation first.' : `Repair the ${nm(g).toLowerCase()} first.`}`, idx(live(g) ? c : g));
+  const down = S.rooms.filter(r => r && !live(r) && r !== g && r !== c), bad = S.rooms.filter(r => live(r) && r.c < 45).sort((a, b) => a.c - b.c); if (down.length) add(2, 'j_repair', `Collapsed: ${down.map(r => nm(r).toLowerCase()).join(', ')}. Choose which to repair first.`, idx(down[0])); if (bad.length) add(1, 'j_repair', `${nm(bad[0])} at ${Math.round(bad[0].c)}%.${bad.length > 1 ? ` ${bad.length - 1} other ${bad.length > 2 ? 'rooms are' : 'room is'} below 45%.` : ''} Rooms collapse below 15%.`, idx(bad[0]));
+  for (const [k, n, a, b] of [['health', 'Health', 45, 58], ['hope', 'Hope', 30, 40], ['trust', 'Trust', 25, 36]]) if (S[k] < b) { const w = S.why[k] && S.why[k].L.find(x => x[1] < 0); add(S[k] < a ? 2 : 1, k, `${n} is low at ${Math.round(S[k])}.${w ? ` A factor last month: ${w[0]}.` : ''}`, k === 'health' ? 'tab:crews' : 'tab:people'); }
+  const use = f.P * (one(S) ? .1 : .02); if (J.care && S.med / use < 5) add(1, 'med', S.med < 1 ? 'Care needs at least 1 unit of medicine. Look for more outside.' : `Medicine will last ${mth(S.med / use)} at this rate.`, 'tab:crews');
+  if (S.parts < (one(S) ? 5 : 25)) add(1, 'parts', 'Parts are low. Without them, repairs go at 30% of normal speed.', weak('shop'));
+  const G = S.goal && GOALS[S.goal.id]; if (G && !G.ok(S) && S.goal.due - S.m <= 3) add(1, 'board', `Board target due soon. ${G.t}.`, 'at:board');
+  if (S.m > 30) { const few = legacy(S).filter(x => x.v < .4 && x.k !== 'food').map(x => x.n.toLowerCase()); if (few.length) add(1, 'flag', `You’re short of ${few.join(', ')} for life outside.`, 'tab:after'); }
+  if (live(g) && ash(S) <= 35 && S.m > 6 && !(J.surface > 0)) add(0, 'j_surface', growth(S) > 0 && S.seedStock >= 5 ? `${S.door === 'shut' ? 'Choose Work parties, then assign' : 'Assign'} people to work outside. Crops can grow again.` : `${S.door === 'shut' ? 'Choose Work parties, then send' : 'Send'} people outside to look for supplies.`, S.door === 'shut' ? 'at:door' : 'tab:crews');
+  if (free >= (one(S) ? 4 : 3) && !S.holiday) add(0, 'j_rest', one(S) ? `${free} people are resting. You can give them work.` : `${free} crews are resting. Each of the first four helps keep hope up.`, 'tab:crews');
+  return L.sort((a, b) => b.s - a.s);
 }
 
 /* ---------- the Turning ---------- */
@@ -531,7 +549,7 @@ function move(S, k, L) {
 }
 function endMonth(S) {
   if (S.phase !== 'survive' || S.event || S.triage) return;
-  S.report = []; S.why = {}; if (one(S)) sync(S); trim(S); if (S.holiday) for (const j in S.jobs) if (j !== 'farm') S.jobs[j] = 0;
+  S.report = []; S.why = {}; S.prev = { pop: pop(S), food: S.food, fuel: S.fuel, med: S.med, parts: S.parts, seedStock: S.seedStock, hope: S.hope, trust: S.trust, health: S.health }; if (one(S)) sync(S); trim(S); if (S.holiday) for (const j in S.jobs) if (j !== 'farm') S.jobs[j] = 0;
   const f = forecast(S), J = S.jobs, K = S.k, lost0 = S.lost.length, P0 = f.P, rep = S.report, deaths0 = S.dead;
   // stores
   S.fuel -= f.p.burn; S.food += f.farm + f.fields + f.trade; if (cust(S, 'offer')) S.food -= 12 * K;
@@ -708,7 +726,7 @@ function exportSave(S) {
     relations: { neighbours: R(S.outside), court: R(S.court) }, home: S.settle || (S.flags.march ? 'march' : null), choices: Object.keys(S.flags).filter(k => S.flags[k] === true).sort(), upgrades: Object.keys(S.upg), shelter: S.rooms.filter(live).map(r => ({ type: r.type, condition: R(r.c) })), chronicle: S.log.map(l => ({ d: l.d, text: tx(S, l.text) })) };
 }
 let EVENTS = [];
-return { lose, newGame, migrate, waveText, invite, special, EXTRA, decree, canDecree, orders, purse, outlook, DECREES, MOTIONS, roomName, suits, leaving, GOALS, sell, seat, roomLeft, takeGoal, tx, news, label, up, place, role, one, qty, slots, crews, works, sync, assign, me, byId, nameOf, W, finish, build, buy, hire, upgrade, inspect, reinforce, grade, nextSeason, autoPrep, turningStep, resolveTriage, endMonth, emerge, brace, convert, power, choose, canChoose, ev, val, identity, exportSave, forecast, usedCrews, teams, pop, adults, beds, cap, price, live, have, gone, dateOf, ash, temp, growth, lamps, cust, key, isWinter,
+return { lose, newGame, migrate, waveText, invite, special, EXTRA, decree, canDecree, orders, purse, outlook, alerts, DECREES, MOTIONS, roomName, suits, leaving, GOALS, sell, seat, roomLeft, takeGoal, tx, news, label, up, place, role, one, qty, slots, crews, works, sync, assign, me, byId, nameOf, W, finish, build, buy, hire, upgrade, inspect, reinforce, grade, nextSeason, autoPrep, turningStep, resolveTriage, endMonth, emerge, brace, convert, power, choose, canChoose, ev, val, identity, exportSave, forecast, usedCrews, teams, pop, adults, beds, cap, price, live, have, gone, dateOf, ash, temp, growth, lamps, cust, key, isWinter,
   ROOMS, GOODS, CREW, UPG, JOBS, RATIONS, DOORS, FACTIONS, AXES, CUSTOMS, WAVES, MONTHS, STOCK, choked, bury, airDays, limeUp, digHint, digDay, hold, odds, stand, legacy, chance, vault, setEvents: e => EVENTS = e, get EVENTS() { return EVENTS; } };
 })();
 if (typeof module !== 'undefined') module.exports = SIM;

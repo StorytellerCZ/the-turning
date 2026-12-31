@@ -18,6 +18,15 @@ It uses WebGL for the 3D picture. Without WebGL it still plays, with a plain gri
 
 If the computer is slow or you prefer less motion, open `index.html#calm`.
 
+## How a game goes
+
+1. **Prepare.** You have five or six seasons. The Plan page lists what would go wrong if the Turning came today, worst first. Choose a line to see where to build or buy what is missing.
+2. **Survive the Turning.** Send rescuers where they save the most lives.
+3. **Run the shelter.** The Month page lists what needs attention. Assign work, set rations, decide about the doors, and go on to the next month.
+4. **Leave.** The After page shows how ready you are for life outside.
+
+Choose any number at the top of the screen to read what it means. The question mark beside the numbers opens the whole guide.
+
 ## Where and who
 
 You choose one of six places and one of three players: a **government** with a budget and decrees, an **organization** that sells places and answers to a board, or an **individual** with a household of named people.
@@ -35,6 +44,21 @@ A place's difficulty follows from two facts: what the water does there, and how 
 
 How far the sea comes follows a [crustal displacement simulation by polewanderer](https://x.com/polewanderer/status/2138068598673572019). The flood at the Angara is Lake Baikal leaving its bed, which the simulation does not show.
 
+## How the shelters are laid out
+
+People come in through the gate on the slope and go down from there. Every place has its own plan, loosely after a real one:
+
+| Place | After | What you see |
+|---|---|---|
+| Hills above Lipno | [Bouda](https://cs.wikipedia.org/wiki/Bouda_(dělostřelecká_tvrz)) and [Hanička](https://cs.wikipedia.org/wiki/Dělostřelecká_tvrz_Hanička), Czechoslovak artillery forts from the 1930s | an entrance block, a stepped incline with a cable wagon, a main gallery, a shaft with stairs and a lift, a block on the hill |
+| Southern Alps | [Manapōuri](https://en.wikipedia.org/wiki/Manapōuri_Power_Station), an underground power station | a road tunnel down to the halls, a steel pipe with falling water |
+| Hida Mountains | the Kamioka mine and its observatories | a level tunnel into the mountain, halls below it |
+| Rocky Mountains | [Cheyenne Mountain](https://en.wikipedia.org/wiki/Cheyenne_Mountain_Complex) | a tunnel right through, steel doors, floors on springs |
+| Edge of the Tibetan Plateau | [Plant 816](https://en.wikipedia.org/wiki/816_Nuclear_Military_Plant) | one tall cavern with floors on both sides |
+| Hills above the Angara | no single mine | a timbered adit, a winding shaft and its tower |
+
+A household digs under its own house. `PLANS` in `scene.js` holds all of this in one line for each place.
+
 ## Water, air, and what is left at the end
 
 If the gate is broken when the water arrives, you have half an hour to decide: bring down your own entrance tunnel, brace the inner door, send people out to weld, or give up the lower levels. Where the sea goes over the hill, water inside usually ends the game.
@@ -51,8 +75,9 @@ Seed, books, machines and weapons decide what chance people have outside. Withou
 | `sim.js` | the rules. No page code, all state is plain JSON, and the random numbers are seeded |
 | `events.js`, `events2.js` | every decision in the game. The format is explained at the top of `events.js` |
 | `scene.js` | the 3D picture. It only reads the game state |
+| `icons.js` | the icons, one drawing for one thing |
 | `pictures.js`, `pictures/` | the painted pictures, and which one stands beside which event |
-| `rooms.js`, `landscape.js` | painted rooms, mountains and trees for the 3D picture, stored as data because a page opened from disk may not give picture files to WebGL |
+| `rooms.js`, `landscape.js` | painted rooms, passages, mountains, houses and trees for the 3D picture, stored as data because a page opened from disk may not give picture files to WebGL |
 | `index.html` | the interface |
 | `test.js`, `balance.js` | checks, see below |
 
