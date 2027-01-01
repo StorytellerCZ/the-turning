@@ -29,13 +29,14 @@ Choose any number at the top of the screen to read what it means. The question m
 
 ## Where and who
 
-You choose one of six places and one of three players: a **government** with a budget and decrees, an **organization** that sells places and answers to a board, or an **individual** with a household of named people.
+You choose one of seven places and one of three players: a **government** with a budget and decrees, an **organization** that sells places and answers to a board, or an **individual** with a household of named people.
 
 A place's difficulty follows from two facts: what the water does there, and how far the land travels.
 
 | Place | Water | Land travels | Difficulty |
 |---|---|---|---|
 | Southern Alps, New Zealand | reaches the valley | 7,000 km | Gentle |
+| Swiss Alps, Switzerland | reaches the valley | 7,300 km | Gentle |
 | Hida Mountains, Japan | reaches the valley | 8,000 km | Fair |
 | Rocky Mountains, North America | never comes | 9,800 km | Fair |
 | Edge of the Tibetan Plateau, China | never comes | 10,000 km | Fair |
@@ -51,6 +52,7 @@ People come in through the gate on the slope and go down from there. Every place
 | Place | After | What you see |
 |---|---|---|
 | Hills above Lipno | [Bouda](https://cs.wikipedia.org/wiki/Bouda_(dělostřelecká_tvrz)) and [Hanička](https://cs.wikipedia.org/wiki/Dělostřelecká_tvrz_Hanička), Czechoslovak artillery forts from the 1930s | an entrance block, a stepped incline with a cable wagon, a main gallery, a shaft with stairs and a lift, a block on the hill |
+| Swiss Alps | [Sasso da Pigna](https://de.wikipedia.org/wiki/Sasso_da_Pigna), a Swiss fort under the Gotthard | a hidden gate in the rock, an incline with an ammunition cable car, galleries |
 | Southern Alps | [Manapōuri](https://en.wikipedia.org/wiki/Manapōuri_Power_Station), an underground power station | a road tunnel down to the halls, a steel pipe with falling water |
 | Hida Mountains | the Kamioka mine and its observatories | a level tunnel into the mountain, halls below it |
 | Rocky Mountains | [Cheyenne Mountain](https://en.wikipedia.org/wiki/Cheyenne_Mountain_Complex) | a tunnel right through, steel doors, floors on springs |

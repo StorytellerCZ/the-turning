@@ -225,7 +225,7 @@ function dateOf(S) {
 const monthNo = S => ((S.early ? 5 : 8) + S.m) % 12;
 const lamps = (m, tech = 0) => clamp(1.08 - .0135 * m * (1 - .4 * Math.min(1, tech / 60)), .4, 1); // nobody can make new grow lamps, so the halls fade and the surface has to take over; good machines slow it down
 const season = S => (monthNo(S) + (place(S).flip && S.m > 0 ? 6 : 0)) % 12; // the Rockies end up in the southern half of the globe
-const tropic = S => S.place === 'lipno' || S.place === 'alps'; // on the new equator: no winter once the dust has settled
+const tropic = S => S.place === 'lipno' || S.place === 'alps' || S.place === 'swiss'; // near the new equator: no winter once the dust has settled
 const isWinter = S => [11, 0, 1, 2].includes(season(S)) && temp(S) < 6;
 const ash = S => Math.round(100 * Math.exp(-S.m / place(S).ash));
 const growth = S => clamp((S.m - place(S).grow[0]) / 26, 0, 1) * place(S).grow[1];
